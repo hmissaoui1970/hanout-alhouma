@@ -3227,7 +3227,27 @@ $("#shopPickNew").onclick=()=>{
 
 /* ---------- barcodes: the phone camera, or a scanner gun (it types the digits + Enter like a keyboard) ---------- */
 const normCode=c=>toLatinDigits(String(c||"")).replace(/\s+/g,"").trim();
-const findByCode1=c=>c?products.find(p=>(p.barcode && normCode(p.barcode)===c)||(p.labelCode && normCode(p.labelCode)===c)):null;
+/* barcode index: a ready table code → product, so a scan finds the product at once even with thousands of products.
+   Rebuilt after any change (persist / applyData clear it) or when the number of products changes. */
+let codeIdx=null, codeIdxLen=-1;
+function codeIndex(){
+  if(codeIdx && codeIdxLen===products.length) return codeIdx;
+  codeIdx=new Map(); codeIdxLen=products.length;
+  const byBar=new Set();
+  for(const p of products){                       // same order as before: the first product with that code wins, a real barcode before a shop label
+    const b=p.barcode&&normCode(p.barcode), l=p.labelCode&&normCode(p.labelCode);
+    if(b && !byBar.has(b)){ codeIdx.set(b,p); byBar.add(b); }
+    if(l && !codeIdx.has(l)) codeIdx.set(l,p);
+  }
+  return codeIdx;
+}
+const findByCode1=c=>{
+  if(!c) return null;
+  const p=codeIndex().get(c);
+  if(p && ((p.barcode&&normCode(p.barcode)===c)||(p.labelCode&&normCode(p.labelCode)===c))) return p;
+  if(p){ codeIdx=null; return findByCode1(c); }                   // product edited since the table was made: rebuild once
+  return null;
+};
 // a scanner can send the same packet as UPC-A (12 digits) or EAN-13 (the same with a 0 in front): both find it
 const findByCode=c=>{ c=normCode(c); if(!c) return null; return findByCode1(c) || (/^\d{12}$/.test(c)?findByCode1("0"+c):null) || (/^0\d{12}$/.test(c)?findByCode1(c.slice(1)):null); };
 function eanCheck(d12){ let s=0; for(let i=0;i<12;i++) s+=(+d12[i])*(i%2?3:1); return String((10-s%10)%10); }
@@ -4642,6 +4662,7 @@ const SAVE_FAIL="ما قدرتش نحفظ. الذاكرة ديال التيلي�
 let saveTimer=null, saving=Promise.resolve();
 // render() runs on every change: gather changes for a moment, then write once (in order, never two at a time)
 function persist(){
+  codeIdx=null;
   if(!loaded) return;
   if(!useIDB){ try{ localStorage.setItem(lsKey(curShop),JSON.stringify(snapshot())); }catch(e){ toast(SAVE_FAIL); } return; }
   clearTimeout(saveTimer); saveTimer=setTimeout(flushSave,250);
@@ -4671,6 +4692,7 @@ async function storageNote(force){
   }catch{ el.textContent=""; }
 }
 function applyData(d){
+  codeIdx=null;
   products=d.products||[]; sales=d.sales||[]; clients=d.clients||[]; ledger=d.ledger||[];
   suppliers=d.suppliers||[]; orders=d.orders||[]; sledger=d.sledger||[];
   numberClients();

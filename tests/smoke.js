@@ -293,6 +293,15 @@ async function fresh(){ await page.goto('file://'+FILE); await page.waitForTimeo
     ok(r.msg.includes(r.end) && r.msg.includes("3 شهور"),"message lacks end date or plan: "+r.msg);
   });
 
+  await t("barcode index: fast lookup stays right after edits",async()=>{
+    const r=await ev(()=>{ const keep=products; const big=[]; for(let i=0;i<3000;i++){ const d="6"+String(110000000000+i).slice(1); big.push({id:"z"+i,name:"z"+i,barcode:d+eanCheck(d),price:1}); }
+      products=big; codeIdx=null; const a=findByCode(big[2999].barcode)===big[2999];
+      big[5].barcode="6999999999994"; persist(); const b=findByCode("6999999999994")===big[5];
+      big.push({id:"new",name:"n",labelCode:"2001234567890",price:1}); const c=findByCode("2001234567890")===big[3000];
+      products=keep; codeIdx=null; return a&&b&&c; });
+    ok(r,"barcode index gave a wrong product");
+  });
+
   await t("data survives a reload",async()=>{
     await page.waitForTimeout(600); await fresh();
     for(const k of "1234") await page.keyboard.press(k); await page.waitForTimeout(700);
