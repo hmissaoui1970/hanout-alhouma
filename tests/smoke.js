@@ -302,6 +302,46 @@ async function fresh(){ await page.goto('file://'+FILE); await page.waitForTimeo
     ok(r,"barcode index gave a wrong product");
   });
 
+  await t("workers: own code, rights, who did what, shift handover",async()=>{
+    const pad=async code=>{ for(const d of code) await page.click(`#lockKeys button[data-v="${d}"]`); await page.waitForTimeout(450); };
+    await ev(()=>{ document.querySelectorAll('.sheet').forEach(x=>x.hidden=true); hideLock(); setUser(null); });
+    await ev(()=>{ document.getElementById('staffAdd').click(); });
+    await page.fill('#stName','يوسف'); await ev(()=>{ document.getElementById('stCredit').checked=false; });
+    await page.click('#stSave'); await page.waitForTimeout(300);
+    await pad('5678'); await pad('5678');
+    let r=await ev(()=>({n:staff.length, pin:!!(staff[0]&&staff[0].pin), lock:!document.getElementById('lock').hidden}));
+    ok(r.n===1 && r.pin && !r.lock,"worker not added: "+JSON.stringify(r));
+    // a second worker cannot take the owner's code
+    await ev(()=>{ document.getElementById('staffAdd').click(); }); await page.fill('#stName','كريم'); await page.click('#stSave'); await page.waitForTimeout(300);
+    await pad('1234'); await pad('1234');
+    r=await ev(()=>({err:document.getElementById('lockErr').textContent, n:staff.length})); ok(/شي واحد آخر/.test(r.err) && r.n===1,"owner's code accepted for a worker");
+    await ev(()=>{ hideLock(); staffPending=null; });
+    // worker opens the shop
+    await ev(()=>{ showLock("unlock"); }); await pad('5678');
+    r=await ev(()=>({cur:curUser, chip:(document.getElementById('whoChip')||{}).textContent||"", staffCls:document.body.classList.contains('is-staff'), ownHidden:getComputedStyle(document.getElementById('staffSec')).display==="none"}));
+    ok(r.cur && /يوسف/.test(r.chip) && r.staffCls && r.ownHidden,"worker login: "+JSON.stringify(r));
+    r=await ev(async()=>{
+      const p=products[0], before=p.price;
+      const priceRes=await saveProduct({...p,price:before+5}); const priceKept=products[0].price===before;
+      const credMsg=await doCredit("سي محمد",{amount:20});
+      const id=await addSale({at:Date.now(),items:[{name:"x",qty:1,price:12}],total:12});
+      const sale=sales.find(x=>x.id===id); const delRes=await removeSale(id);
+      return {priceKept, credBlocked:/ما عندكش الحق/.test(credMsg), by:sale.by===curUser, delBlocked:delRes===false && sales.some(x=>x.id===id)};
+    });
+    ok(r.priceKept && r.credBlocked && r.by && r.delBlocked,"worker rights: "+JSON.stringify(r));
+    // shift handover with a short cash drawer
+    await ev(()=>{ document.getElementById('exitBtn2').click(); }); await page.waitForTimeout(200);
+    const exp=await ev(()=>shiftTotals(curUser,openShift().start).expected);
+    await page.fill('#shCount',String(exp-2)); await ev(()=>{ document.querySelector('#shiftForm button[type=submit]').click(); }); await page.waitForTimeout(400);
+    r=await ev(()=>({lock:!document.getElementById('lock').hidden, last:shifts[shifts.length-1], cur:curUser}));
+    ok(r.lock && r.cur===null && r.last && Math.abs(r.last.diff+2)<0.01,"shift not closed right: "+JSON.stringify(r));
+    // owner back: everything allowed again, sees the shift
+    await pad('1234');
+    r=await ev(()=>({cur:curUser, staffCls:document.body.classList.contains('is-staff'), shiftTxt:document.getElementById('shiftList').textContent}));
+    ok(r.cur===null && !r.staffCls && /ناقصة/.test(r.shiftTxt),"owner view: "+JSON.stringify(r));
+    await ev(()=>{ staff=[]; shifts=[]; setOpenShift(null); sales=sales.filter(x=>!(x.items&&x.items[0]&&x.items[0].name==="x")); render(); });
+  });
+
   await t("data survives a reload",async()=>{
     await page.waitForTimeout(600); await fresh();
     for(const k of "1234") await page.keyboard.press(k); await page.waitForTimeout(700);

@@ -157,6 +157,21 @@ body.locked{overflow:hidden}
 .impsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.impsum div{padding:10px;border-radius:14px;border:1px solid var(--line);text-align:center}.impsum b{display:block;font-size:22px}
 .subbar{margin:0 0 12px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,#ffb020 55%,var(--line));background:color-mix(in srgb,#ffb020 16%,var(--surface));display:grid;gap:8px}
 .subbar.soft{border-color:var(--line);background:var(--surface)}
+/* workers */
+body.is-staff .ownonly, body.is-staff #pinSet, body.is-staff #bioSet, body.is-staff #wordSet, body.is-staff #shopSwitchBtn, body.is-staff #backupBtn, body.is-staff #stockIn{display:none!important}
+body.staff-noreports .stats .stat:not(#lowStat){display:none!important}
+.staffcard{text-align:right}.staffcard .field{display:grid;gap:6px}.stperms{display:grid;gap:8px}
+.stafflist{display:grid;gap:8px;margin:12px 0}
+.staff-it{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;cursor:pointer}
+.staff-it .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.staff-it .nm{font-weight:700}.staff-it small{display:block;color:var(--muted);font-size:.85rem}.staff-it .amt{margin-inline-start:auto;font-weight:700;white-space:nowrap}
+.shifth{margin:14px 0 6px;font-size:1rem}
+.shiftlist{display:grid;gap:6px}.shift-it{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;padding:8px 10px;border-radius:10px;background:var(--surface)}
+.shift-it .bad{color:#ff6b8a;font-weight:700}.shift-it .ok{color:#5be08f;font-weight:700}
+.shiftsum{display:grid;gap:6px;text-align:right}.shiftsum div{display:flex;justify-content:space-between;padding:8px 12px;border-radius:12px;background:var(--surface)}
+.shiftsum .tot{font-weight:800;font-size:1.15rem;border:1px solid rgba(255,210,63,.4)}
+.whochip{display:inline-block;margin-inline-start:8px;padding:2px 10px;border-radius:99px;background:linear-gradient(90deg,#e0307a,#ff8a3d);color:#fff;font-weight:700;font-size:.85rem}
+.btn.danger{color:#ff6b8a;border-color:rgba(255,107,138,.5)}
 .rnplans{display:grid;gap:8px}.rnplans a{display:flex;justify-content:space-between;align-items:center;gap:8px;text-decoration:none;min-height:52px}
 .rnplans a small{opacity:.85;font-weight:600}.rnplans a .tag{font-size:.8rem;padding:2px 8px;border-radius:99px;background:#22c55e;color:#04210f;font-weight:800}
 .subbar p{margin:0;font-weight:600;line-height:1.6}.subbar .actions{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:0}
@@ -1239,6 +1254,14 @@ input[aria-invalid]{border-color:var(--low)!important;box-shadow:0 0 0 1px var(-
       <button class="btn" id="exitBtn2" type="button">🚪 خروج</button>
     </div>
   </section>
+  <section class="supwrap ownonly" id="staffSec">
+    <h2>👥 الخدّامة</h2>
+    <p class="note" style="margin:0">كل خدّام عندو كود ديالو. كيدخل بيه، و كلشي اللي كيبيع ولا كيكتب ف الكريدي كيتسجّل بسميتو. ملي كيسالي كيسدّ الخدمة و كيحسب الكاسة.</p>
+    <div class="stafflist" id="staffList"></div>
+    <div class="actions" style="justify-content:flex-start"><button class="btn primary" id="staffAdd" type="button">➕ زيد خدّام</button></div>
+    <h3 class="shifth" id="shiftH" hidden>آخر الخدمات</h3>
+    <div class="shiftlist" id="shiftList"></div>
+  </section>
 </div>
 
 
@@ -1355,6 +1378,34 @@ input[aria-invalid]{border-color:var(--low)!important;box-shadow:0 0 0 1px var(-
     <button type="button" class="btn" id="ksDone" disabled>✓ صيفطتو، كمّل</button>
     <button type="button" class="lock-small" id="ksLater">من بعد</button>
   </div>
+</div>
+<div class="sheet" id="staffSheet" hidden dir="rtl" lang="ar-MA">
+  <form class="card keycard staffcard" id="staffForm" role="dialog" aria-modal="true" aria-labelledby="stT">
+    <h2 id="stT" style="margin:0">➕ خدّام جديد</h2>
+    <div class="field"><label for="stName">السمية ديالو</label><input id="stName" autocomplete="off" maxlength="30" placeholder="مثلاً: يوسف" required></div>
+    <div class="stperms">
+      <label class="kgchk"><input type="checkbox" checked disabled> 🛒 البيع</label>
+      <label class="kgchk"><input type="checkbox" id="stCredit" checked> 📒 يكتب ف الكريدي</label>
+      <label class="kgchk"><input type="checkbox" id="stPrice"> 🏷️ يبدّل الثمن ديال السلعة</label>
+      <label class="kgchk"><input type="checkbox" id="stDel"> 🗑️ يلغي بيعة ولا يمسح شي حاجة</label>
+      <label class="kgchk"><input type="checkbox" id="stReports"> 📊 يشوف الحسابات ديال الحانوت</label>
+    </div>
+    <p class="note" id="stErr" role="alert" style="margin:0"></p>
+    <button type="submit" class="btn primary" id="stSave">كمّل، و الخدّام يختار الكود ديالو</button>
+    <div class="actions" id="stEditBtns" hidden style="justify-content:center"><button type="button" class="btn" id="stPin">🔢 بدّل الكود ديالو</button><button type="button" class="btn danger" id="stRemove">حيّد هاد الخدّام</button></div>
+    <button type="button" class="lock-small" id="stCancel">إلغاء</button>
+  </form>
+</div>
+<div class="sheet" id="shiftSheet" hidden dir="rtl" lang="ar-MA">
+  <form class="card keycard" id="shiftForm" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <h2 id="shT" style="margin:0">سدّ الخدمة</h2>
+    <p class="note" id="shSince" style="margin:0"></p>
+    <div class="shiftsum" id="shSum"></div>
+    <div class="field"><label for="shCount">شحال لقيتي ف الكاسة؟ (اختياري)</label><input id="shCount" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    <p class="note" id="shDiff" style="margin:0"></p>
+    <button type="submit" class="btn primary">سدّ و عطي التيليفون للي جاي</button>
+    <button type="button" class="lock-small" id="shCancel">رجوع</button>
+  </form>
 </div>
 <div class="sheet" id="renewSheet" hidden dir="rtl" lang="ar-MA" style="z-index:60">
   <div class="card keycard" role="dialog" aria-modal="true" aria-labelledby="rnT">
@@ -1664,16 +1715,20 @@ async function saveClient(c){
   return c;
 }
 async function addEntry(e){
+  if(e.type==="credit" && !can("credit")){ toast(noRight("credit")); return null; }
+  e={...e,by:who()};
   const id="l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   if(db && !demo){ await C("ledger").doc(id).set(e); }
   else { ledger.push({id,...e}); render(); }
   return id;
 }
 async function removeEntry(id){
+  if(!can("del")){ toast(noRight("del")); return false; }
   if(db && !demo){ await C("ledger").doc(id).delete(); }
   else { ledger=ledger.filter(l=>l.id!==id); render(); }
 }
 async function removeClient(id){
+  if(!can("del")){ toast(noRight("del")); return false; }
   if(db && !demo){
     for(const l of ledger.filter(l=>l.clientId===id)) await C("ledger").doc(l.id).delete();
     await C("clients").doc(id).delete();
@@ -1688,6 +1743,7 @@ let suppliers = [{id:"sp1",name:"سي حسن (كوكا و الما)",phone:"0612
   draft:[{key:"x2",productId:"x2",name:"سيدي علي 1.5 لتر",qty:12,auto:true},{key:"x1",productId:"x1",name:"كوكا كولا 1 لتر",qty:12,auto:false}]},{id:"sp2",name:"موزّع سنطرال",phone:"0698765432"}];
 products.forEach(p=>{ if(/كوكا|سيدي علي/.test(p.name)) p.supplierId="sp1"; if(/حليب/.test(p.name)) p.supplierId="sp2"; });
 let orders = [];
+var staff = [], shifts = [], curUser = null;   // curUser: null = the owner, otherwise a worker id
 let sledger = [{id:"sl1",supplierId:"sp1",at:Date.now()-3*864e5,type:"invoice",amount:840,note:"فاكتورة 1182"},{id:"sl2",supplierId:"sp1",at:Date.now()-3*864e5,type:"payment",amount:500,note:""}];
 async function saveSupplier(s){
   if(db && !demo){ const {id,...rest}=s; await C("suppliers").doc(id).set(rest); }
@@ -1717,16 +1773,20 @@ const toLatinDigits=t=>String(t||"").replace(/[٠-٩]/g,d=>String(d.charCodeAt(0
 function waNumber(phone){ let d=toLatinDigits(phone).replace(/\D/g,""); if(d.startsWith("00")) d=d.slice(2); else if(d.startsWith("0")) d="212"+d.slice(1); else if(/^[2-9]\d{2}[2-9]\d{6}$/.test(d) && !String(phone).trim().startsWith("+")) d="1"+d;   /* USA / Canada without +1: (917) 555-1234 */ return d; }
 
 async function saveProduct(p){
+  const old=products.find(x=>x.id===p.id);
+  if(old && +old.price!==+p.price && !can("price")){ toast(noRight("price")); return false; }
   if(db && !demo){ const {id,...rest}=p; await C("products").doc(id).set(rest); }
   else { const i=products.findIndex(x=>x.id===p.id); i>=0?products[i]=p:products.push(p); render(); }
 }
 async function addSale(s){
+  s={...s,by:who()};
   const id="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   if(db && !demo){ await C("sales").doc(id).set(s); }
   else { sales.unshift({id,...s}); render(); }
   return id;
 }
 async function removeSale(id){
+  if(!can("del")){ toast(noRight("del")); return false; }
   if(db && !demo){ await C("sales").doc(id).delete(); }
   else { sales=sales.filter(x=>x.id!==id); render(); }
 }
@@ -1760,6 +1820,7 @@ function productEmoji(p){
 
 /* ---------- rendering ---------- */
 function render(){
+  if(typeof renderStaff==="function" && $("#staffList")) renderStaff();
   const q = norm($("#filter").value);
   const list = products.filter(p=>!q || norm(p.name+" "+(p.cat||"")).includes(q))
     .sort((a,b)=> ((b.stock<b.min)-(a.stock<a.min)) || a.name.localeCompare(b.name,"ar"));
@@ -2468,6 +2529,7 @@ async function checkoutBasket(mode){
   const b=curBasket(); const lines=basketLines(b); if(!lines.length) return;
   const clientName=($("#bClient").value||b.client||"").trim();
   if(mode==="credit" && !clientName){ openCreditSheet(); return; }   // ask "على شكون؟" right here, with the customer list
+  if(mode==="credit" && !can("credit")){ toast(noRight("credit")); return; }
   if(mode==="credit" && !await phoneGate(clientName,basketTotal(b))) return;
   const unpriced=lines.filter(l=>!l.p && !l.total);
   if(unpriced.length){ toast(`كتب الثمن ديال ${unpriced.map(l=>l.name).join("، ")} قبل ما تخلّص.`); const z=$("#bItems .pin.zero"); if(z) z.focus(); return; }
@@ -2518,6 +2580,7 @@ async function checkoutBasket(mode){
 /* cancel the sale just made: stock and credit go back, the order returns to لاكيس to be fixed */
 async function cancelLastSale(){
   const r=lastReceipt; if(!r||!r.saleId) return "ما كاين حتى بيعة نلغيها.";
+  if(!can("del")) return noRight("del");
   for(const st of r.stockTaken){ const p=products.find(x=>x.id===st.id); if(p&&st.qty) await saveProduct({...p,stock:p.stock+st.qty}); }
   await removeSale(r.saleId);
   if(r.entryId) await removeEntry(r.entryId);
@@ -2960,8 +3023,10 @@ function showLock(mode,after,forced){
   $("#lockPad").hidden=false; $("#lockReset").hidden=true; $("#lockBack").hidden=true;
   $("#lockForgot").hidden=!(lockMode==="unlock"||lockMode==="check");
   $("#lockCancel").hidden=lockMode==="unlock"||lockForced;
+  $("#lockForgot").hidden = $("#lockForgot").hidden || lockMode==="snew1";
   $("#lockSwitch").hidden=!(lockMode==="unlock" && canSwitch());
   $("#lockWho").hidden=lockMode!=="unlock";
+  if(lockMode==="snew1"){ $("#lockT").textContent=`${staffPending?staffPending.name:"الخدّام"}: ختار كود ديال 4 أرقام`; $("#lockErr").textContent="عطي التيليفون للخدّام، هو اللي يكتب الكود ديالو."; $("#lockSwitch").hidden=true; $("#lockWho").hidden=true; }
   if($("#lockBio")) $("#lockBio").textContent="👆 دخول بالبصمة / Face ID";
   if(typeof paintBio==="function") paintBio();
   paintDots(); $("#lock").hidden=false; document.body.classList.add("locked");
@@ -2981,10 +3046,18 @@ async function pressKey(v){
   if(lockBuf.length<4) return;
   lockBusy=true; const code=lockBuf;
   if(lockMode==="unlock"||lockMode==="check"){
-    if(await pinOk(code)){
+    const st = lockMode==="unlock" && !(await pinOk(code)) ? await staffByCode(code) : null;
+    if(st || await pinOk(code)){
       lockFails=0; const a=lockAfter;
-      if(a){ lockAfter=null; lockBusy=false; a(); } else { hideLock(); if(lockMode==="unlock") setTimeout(afterOpen,500); }
+      if(lockMode==="unlock") setUser(st?st.id:null);
+      if(a){ lockAfter=null; lockBusy=false; a(); } else { hideLock(); if(lockMode==="unlock"&&!st) setTimeout(afterOpen,500); }
     } else { lockFails++; lockShake(lockFails>=3?"الكود غالط. إلا نسيتيه، ضغط «نسيتي الكود؟» لتحت.":"الكود غالط، عاود."); }
+  } else if(lockMode==="snew1"){
+    lockFirst=code; setTimeout(()=>{ lockMode="snew2"; lockBuf=""; $("#lockT").textContent=`${staffPending.name}: عاود دخل نفس الكود`; paintDots(); lockBusy=false; },220);
+  } else if(lockMode==="snew2"){
+    if(code!==lockFirst){ lockMode="snew1"; $("#lockT").textContent=`${staffPending.name}: ختار كود ديال 4 أرقام`; lockShake("الكودين ماشي بحال بحال. عاود من الأول."); return; }
+    if(await pinOk(code) || await staffByCode(code,staffPending.id)){ lockMode="snew1"; $("#lockT").textContent=`${staffPending.name}: ختار كود ديال 4 أرقام`; lockShake("هاد الكود ديال شي واحد آخر. ختار كود آخر."); return; }
+    await finishStaffPin(await pinHash(code));
   } else if(lockMode==="new1"){
     lockFirst=code; setTimeout(()=>{ lockMode="new2"; lockBuf=""; $("#lockT").textContent=LOCK_TITLES.new2; paintDots(); lockBusy=false; },220);
   } else if(lockMode==="new2"){
@@ -3115,6 +3188,7 @@ async function bioCheck(){
 $("#lockBio").onclick=async()=>{
   if(!(await bioCheck())){ $("#lockErr").textContent="ما تقبلاتش البصمة. دخل الكود."; return; }
   lockFails=0; const after=lockAfter; lockAfter=null;
+  if(lockMode==="unlock") setUser(null);
   if(after) after(); else { hideLock(); if(lockMode==="unlock") setTimeout(afterOpen,500); }
 };
 /* asked once after sign-up (and again every few days until the owner says yes): fingerprint first, then the recovery key */
@@ -3152,6 +3226,7 @@ $("#lockSwitch").onclick=()=>openShopPick(true);
 /* «خروج»: the shop closes and the code screen comes back (with «عندي حساب» / «أنا جديد») */
 let exitAfterPin=false;
 async function exitApp(){
+  if(curUser){ openShiftClose(); return; }
   try{ if(typeof saveNow==="function") await saveNow(); if(typeof saveBaskets==="function") saveBaskets(); }catch{}
   if(owner && owner.pin){ showLock("unlock"); return; }
   exitAfterPin=true; showLock("new1");
@@ -3188,6 +3263,129 @@ function paintPinCard(){
   $("#pinOff").hidden=true;
   $("#shopSwitchBtn").hidden = typeof shopsList!=="function";
 }
+/* ---------- workers: own code, rights, who did what, shift handover ---------- */
+const STAFF_RIGHTS={credit:"تكتب ف الكريدي",price:"تبدّل الثمن",del:"تلغي ولا تمسح",reports:"تشوف الحسابات"};
+function who(){ return curUser||"o"; }
+function curStaff(){ return curUser ? staff.find(x=>x.id===curUser) : null; }
+function can(r){ if(!curUser) return true; const w=curStaff(); return !!(w && w.on!==false && w.perms && w.perms[r]); }
+function noRight(r){ return `ما عندكش الحق ${STAFF_RIGHTS[r]||""}. عيّط على مول الحانوت.`; }
+function whoName(id){ if(!id||id==="o") return (owner&&owner.name)||"مول الحانوت"; const w=staff.find(x=>x.id===id); return w?w.name:"خدّام قديم"; }
+async function staffByCode(code,except){
+  for(const w of staff){ if(w.on===false||!w.pin||w.id===except) continue; if((await pinHash(code, w.pin[0]==="f"?"f":"s"))===w.pin) return w; }
+  return null;
+}
+function shiftKey(){ return bkKey("shift"); }
+function openShift(){ try{ return JSON.parse(localStorage.getItem(shiftKey())||"null"); }catch{ return null; } }
+function setOpenShift(o){ try{ o?localStorage.setItem(shiftKey(),JSON.stringify(o)):localStorage.removeItem(shiftKey()); }catch{} }
+function shiftTotals(by,from,to){
+  to=to||Date.now();
+  const sl=sales.filter(x=>x.by===by && x.at>=from && x.at<=to);
+  const cash=sl.filter(x=>!x.credit).reduce((a,x)=>a+(+x.total||0),0);
+  const cred=ledger.filter(l=>l.by===by && l.type==="credit" && l.at>=from && l.at<=to).reduce((a,l)=>a+(+l.amount||0),0);
+  const paid=ledger.filter(l=>l.by===by && l.type==="payment" && l.at>=from && l.at<=to).reduce((a,l)=>a+(+l.amount||0),0);
+  return {n:sl.length,cash:+cash.toFixed(2),cred:+cred.toFixed(2),paid:+paid.toFixed(2),expected:+(cash+paid).toFixed(2)};
+}
+function closeShift(counted){
+  const o=openShift(); if(!o) return null;
+  const end=Date.now(), t=shiftTotals(o.by,o.start,end);
+  const rec={id:"sh"+end.toString(36),by:o.by,start:o.start,end,...t,counted:counted==null?null:+counted,diff:counted==null?null:+(counted-t.expected).toFixed(2)};
+  shifts.push(rec); setOpenShift(null); persist(); return rec;
+}
+function setUser(id){
+  const o=openShift();
+  if(o && o.by!==id) closeShift(null);                     // someone else opened without closing: the last shift ends here, not counted
+  curUser=id||null;
+  if(curUser && !(openShift())) setOpenShift({by:curUser,start:Date.now()});
+  paintUser(); render();
+}
+function paintUser(){
+  document.body.classList.toggle("is-staff",!!curUser);
+  document.body.classList.toggle("staff-noreports",!!curUser && !can("reports"));
+  const h=$("#hello"); if(!h) return;
+  let chip=$("#whoChip");
+  const hb=h.querySelector("b"); if(hb) hb.textContent = curUser ? whoName(curUser) : ((owner&&owner.name)||"");
+  if(curUser){ if(!chip){ chip=document.createElement("span"); chip.id="whoChip"; chip.className="whochip"; } chip.textContent="👤 "+whoName(curUser); if(!chip.isConnected){ h.hidden=false; h.append(chip); } }
+  else if(chip) chip.remove();
+}
+const _paintOwner=paintOwner; paintOwner=function(){ _paintOwner(); const c=$("#whoChip"); if(c) c.remove(); paintUser(); };
+/* the owner's list */
+function renderStaff(){
+  const list=$("#staffList"); if(!list) return; list.textContent="";
+  const day=new Date(); day.setHours(0,0,0,0);
+  staff.filter(w=>w.on!==false).forEach(w=>{
+    const t=shiftTotals(w.id,day.getTime());
+    const b=document.createElement("button"); b.type="button"; b.className="staff-it";
+    const av=document.createElement("span"); av.className="av"; av.style.background=`hsl(${typeof avatarHue==="function"?avatarHue(w.name):200} 60% 45%)`; av.textContent=(w.name||"?").trim()[0]||"?";
+    const tx=document.createElement("span"); const nm=document.createElement("span"); nm.className="nm"; nm.textContent=w.name;
+    const sm=document.createElement("small"); sm.textContent=Object.keys(STAFF_RIGHTS).filter(r=>w.perms&&w.perms[r]).map(r=>STAFF_RIGHTS[r].replace(/^ت/,"ي")).join(" · ")||"غير البيع"; tx.append(nm,sm);
+    const am=document.createElement("span"); am.className="amt"; am.textContent=t.n?`اليوم ${money(t.cash)}`:"";
+    b.append(av,tx,am); b.onclick=()=>openStaffSheet(w); list.append(b);
+  });
+  const sl=$("#shiftList"); sl.textContent=""; const last=shifts.slice(-8).reverse(); $("#shiftH").hidden=!last.length;
+  const hm=t=>new Date(t).toLocaleTimeString("fr-MA",{hour:"2-digit",minute:"2-digit"}), dm=t=>new Date(t).toLocaleDateString("fr-MA",{day:"2-digit",month:"2-digit"});
+  last.forEach(x=>{
+    const d=document.createElement("div"); d.className="shift-it";
+    const a=document.createElement("span"); a.textContent=`${whoName(x.by)} · \u2066${dm(x.start)} ${hm(x.start)}–${hm(x.end)}\u2069 · ${x.n} بيعة · خاص ${money(x.expected)}`;
+    const r=document.createElement("span");
+    if(x.diff==null){ r.textContent="ما تحسباتش"; }
+    else if(Math.abs(x.diff)<0.01){ r.className="ok"; r.textContent="✓ مضبوطة"; }
+    else { r.className="bad"; r.textContent=(x.diff<0?"ناقصة ":"زايدة ")+money(Math.abs(x.diff)); }
+    d.append(a,r); sl.append(d);
+  });
+}
+let staffPending=null, staffEdit=null;
+function openStaffSheet(w){
+  staffEdit=w||null; $("#stErr").textContent="";
+  $("#stT").textContent = w ? `✏️ ${w.name}` : "➕ خدّام جديد";
+  $("#stName").value = w ? w.name : "";
+  const p=(w&&w.perms)||{credit:true};
+  $("#stCredit").checked=!!p.credit; $("#stPrice").checked=!!p.price; $("#stDel").checked=!!p.del; $("#stReports").checked=!!p.reports;
+  $("#stSave").textContent = w ? "حفظ" : "كمّل، و الخدّام يختار الكود ديالو";
+  $("#stEditBtns").hidden=!w; $("#staffSheet").hidden=false;
+}
+function staffFormData(){ return {name:$("#stName").value.trim(),perms:{credit:$("#stCredit").checked,price:$("#stPrice").checked,del:$("#stDel").checked,reports:$("#stReports").checked}}; }
+$("#staffAdd").onclick=()=>{ if(curUser) return; openStaffSheet(null); setTimeout(()=>$("#stName").focus(),200); };
+$("#stCancel").onclick=()=>{ $("#staffSheet").hidden=true; };
+$("#staffForm").addEventListener("submit",e=>{
+  e.preventDefault(); const f=staffFormData();
+  if(!f.name){ $("#stErr").textContent="كتب السمية ديال الخدّام."; return; }
+  if(staff.some(w=>w.on!==false && w.name===f.name && (!staffEdit||w.id!==staffEdit.id))){ $("#stErr").textContent="كاين خدّام بنفس السمية. زيد شي حاجة (مثلاً: يوسف 2)."; return; }
+  $("#staffSheet").hidden=true;
+  if(staffEdit){ Object.assign(staffEdit,f); persist(); renderStaff(); toast(`تحفظ ✓ ${f.name}`); return; }
+  staffPending={id:"w"+Date.now().toString(36),...f,on:true,at:Date.now()};
+  if(!owner||!owner.pin){ showLock("new1"); $("#lockErr").textContent="قبل الخدّامة، خاصك أنت كود سري ديالك."; return; }
+  showLock("snew1");
+});
+$("#stPin").onclick=()=>{ if(!staffEdit) return; staffPending=staffEdit; $("#staffSheet").hidden=true; showLock("snew1"); };
+$("#stRemove").onclick=()=>{ if(!staffEdit) return; staffEdit.on=false; staffEdit.pin=null; persist(); renderStaff(); $("#staffSheet").hidden=true; toast(`تحيّد ${staffEdit.name}. الكود ديالو ما بقاش خدّام، و البيعات ديالو بقاو بسميتو.`); };
+async function finishStaffPin(h){
+  const w=staffPending; staffPending=null; if(!w) return;
+  w.pin=h; if(!staff.includes(w)) staff.push(w);
+  persist(); renderStaff(); hideLock(); toast(`✓ ${w.name} يقدر يدخل بالكود ديالو دابا.`);
+}
+/* shift handover */
+function openShiftClose(){
+  const o=openShift(); if(!o){ showLock("unlock"); return; }
+  const t=shiftTotals(o.by,o.start);
+  $("#shT").textContent=`سدّ الخدمة · ${whoName(o.by)}`;
+  $("#shSince").textContent=`من ${new Date(o.start).toLocaleTimeString("fr-MA",{hour:"2-digit",minute:"2-digit"})} حتى لدابا`;
+  const row=(k,v,c)=>`<div${c?` class="${c}"`:""}><span>${k}</span><b>${v}</b></div>`;
+  $("#shSum").innerHTML=row("البيعات",t.n)+row("البيع كاش",money(t.cash))+row("الخلاص ديال الكريدي",money(t.paid))+row("الكريدي اللي تكتب",money(t.cred))+row("خاص يكون ف الكاسة",money(t.expected),"tot");
+  $("#shCount").value=""; $("#shDiff").textContent=""; $("#shiftSheet").hidden=false;
+}
+$("#shCount").addEventListener("input",()=>{
+  const o=openShift(); if(!o) return; const v=+String($("#shCount").value).replace(",","."); if(!$("#shCount").value){ $("#shDiff").textContent=""; return; }
+  const d=+(v-shiftTotals(o.by,o.start).expected).toFixed(2);
+  $("#shDiff").textContent = Math.abs(d)<0.01 ? "✓ الكاسة مضبوطة" : (d<0?`⚠️ ناقصة ${money(-d)}`:`زايدة ${money(d)}`);
+});
+$("#shCancel").onclick=()=>{ $("#shiftSheet").hidden=true; };
+$("#shiftForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const raw=$("#shCount").value.trim();
+  const rec=closeShift(raw?+raw.replace(",","."):null);
+  $("#shiftSheet").hidden=true; curUser=null; paintUser();
+  try{ if(typeof saveNow==="function") await saveNow(); }catch{}
+  showLock("unlock"); $("#lockErr").textContent=`تسدّات الخدمة ديال ${whoName(rec&&rec.by)} ✓ اللي جاي يدخل الكود ديالو.`;
+});
 $("#pinSet").onclick=()=>{ if(!owner) return; if(owner.pin) showLock("check",()=>showLock("new1")); else showLock("new1"); };
 $("#pinOff").onclick=()=>showLock("check",()=>{ setPin(null); hideLock(); toast("تحيّد الكود."); });
 /* several shops on one phone */
@@ -3953,6 +4151,7 @@ async function phoneGate(name,add){
   toast("تسجّل الرقم ✓"); return true;
 }
 async function doCredit(clientName,{items,amount,note}={}){
+  if(!can("credit")) return noRight("credit");
   if(!await phoneGate(clientName,+amount||0)) return `ما تكتبش الكريدي: خاص رقم الواتساب ديال ${String(clientName).trim()}.`;
   const {c,isNew}=await ensureClient(clientName);
   const before=balanceOf(c.id);
@@ -4656,7 +4855,8 @@ async function idbSet(k,v){ const db=await idbOpen(); return new Promise((res,re
 function snapshot(){
   const cutoff=Date.now()-120*864e5;           // keep 4 months of sales on the phone
   sales=sales.filter(s=>s.at>=cutoff);
-  return {v:1,products,sales,clients,ledger,suppliers,orders,sledger,savedAt:Date.now()};
+  if(shifts.length>300) shifts=shifts.slice(-300);
+  return {v:1,products,sales,clients,ledger,suppliers,orders,sledger,staff,shifts,savedAt:Date.now()};
 }
 const SAVE_FAIL="ما قدرتش نحفظ. الذاكرة ديال التيليفون عامرة، دير نسخة احتياطية و مسح شي تصاور.";
 let saveTimer=null, saving=Promise.resolve();
@@ -4695,6 +4895,7 @@ function applyData(d){
   codeIdx=null;
   products=d.products||[]; sales=d.sales||[]; clients=d.clients||[]; ledger=d.ledger||[];
   suppliers=d.suppliers||[]; orders=d.orders||[]; sledger=d.sledger||[];
+  staff=d.staff||[]; shifts=d.shifts||[];
   numberClients();
 }
 /* every client gets a short number (#1, #2…) the owner can type instead of the name */
