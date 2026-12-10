@@ -1,3 +1,3 @@
 # Hanout Alhouma Dakye
 
-حانوت الحومة الذكي — the app (static web app).
+© 2026 Hanout Alhouma Dakye. Tous droits réservés. Toute reproduction, copie ou redistribution, totale ou partielle, est interdite sans autorisation écrite.
